@@ -5,6 +5,8 @@ Struja
 
 Struja shows the battery in the system tray and controls power on Linux laptops.
 
+![Struja](cmd/struja/images/struja.gif)
+
 Features
 --------
 
