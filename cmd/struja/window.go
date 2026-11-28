@@ -20,7 +20,8 @@ type batteryView struct {
 	box                         iup.Ihandle
 	image, percent, state, rate iup.Ihandle
 	kind, span, canvas          iup.Ihandle
-	table, devices              iup.Ihandle
+	table, devices, limits      iup.Ihandle
+	limitRows                   map[string][2]iup.Ihandle
 	tableKey                    string
 	cells                       map[string]iup.Ihandle
 	history                     []batteryHistory
@@ -80,7 +81,7 @@ func listIndex(l iup.Ihandle) int {
 }
 
 func newBatteryView() *batteryView {
-	v := &batteryView{cells: map[string]iup.Ihandle{}}
+	v := &batteryView{cells: map[string]iup.Ihandle{}, limitRows: map[string][2]iup.Ihandle{}}
 	v.image = iup.Label("")
 	v.percent = iup.Label("").SetAttributes("FONTSTYLE=Bold, FONTSIZE=26, EXPAND=HORIZONTAL")
 	v.state = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
@@ -94,7 +95,7 @@ func newBatteryView() *batteryView {
 	v.kind = dropdown("Charge", "Power")
 	v.span = dropdown(titles...)
 	v.span.SetAttribute("VALUE", "3")
-	v.canvas = iup.Canvas().SetAttributes("SIZE=300x110, BORDER=NO, EXPAND=YES")
+	v.canvas = iup.Canvas().SetAttributes("SIZE=300x70, BORDER=NO, EXPAND=YES")
 	v.canvas.SetCallback("ACTION", iup.ActionFunc(func(ih iup.Ihandle) int {
 		v.draw(ih)
 		return iup.DEFAULT
@@ -117,7 +118,8 @@ func newBatteryView() *batteryView {
 	v.devices = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
 	devices := iup.Frame(iup.Vbox(v.devices).SetAttributes("NMARGIN=6x6")).SetAttribute("TITLE", "Other devices")
 
-	v.box = iup.Vbox(summary, history, v.table, devices).SetAttributes("NMARGIN=10x10, NGAP=10")
+	v.limits = iup.Frame(iup.Vbox().SetAttributes("NMARGIN=6x6, NGAP=6")).SetAttribute("TITLE", "Charge limit")
+	v.box = iup.Vbox(summary, history, v.table, v.limits, devices).SetAttributes("NMARGIN=10x10, NGAP=10")
 	return v
 }
 
@@ -155,10 +157,53 @@ func (v *batteryView) rebuildTable(batteries []struja.Device) {
 		}
 		iup.Append(box, grid)
 	}
+	v.rebuildLimits(batteries)
 	if iup.GetDialog(v.box) != 0 && v.box.GetAttribute("WID") != "" {
 		iup.Map(box)
+		iup.Map(iup.GetChild(v.limits, 0))
 		iup.Refresh(v.box)
 	}
+}
+
+func (v *batteryView) rebuildLimits(batteries []struja.Device) {
+	box := iup.GetChild(v.limits, 0)
+	for child := iup.GetChild(box, 0); child != 0; child = iup.GetChild(box, 0) {
+		child.Destroy()
+	}
+	clear(v.limitRows)
+	for _, b := range batteries {
+		if _, _, ok := a.sys.ChargeThresholds(b.NativePath); !ok {
+			continue
+		}
+		name := b.NativePath
+		start := iup.Text().SetAttributes("SPIN=YES, SPINMIN=0, SPINMAX=99, VISIBLECOLUMNS=3")
+		end := iup.Text().SetAttributes("SPIN=YES, SPINMIN=1, SPINMAX=100, VISIBLECOLUMNS=3")
+		apply := iup.Button("Apply").SetAttributes("PADDING=8x2")
+		apply.SetCallback("ACTION", iup.ActionFunc(func(iup.Ihandle) int {
+			s, _ := strconv.Atoi(start.GetAttribute("VALUE"))
+			e, _ := strconv.Atoi(end.GetAttribute("VALUE"))
+			a.setChargeLimit(name, s, e)
+			return iup.DEFAULT
+		}))
+		none := iup.Button("No limit").SetAttributes("PADDING=8x2")
+		none.SetCallback("ACTION", iup.ActionFunc(func(iup.Ihandle) int {
+			a.setChargeLimit(name, 0, 100)
+			return iup.DEFAULT
+		}))
+		v.limitRows[name] = [2]iup.Ihandle{start, end}
+		iup.Append(box, iup.Hbox(iup.Label(name+": start charging below"), start, iup.Label("%, stop at"), end, iup.Label("%"), apply, none).
+			SetAttributes("NGAP=6, ALIGNMENT=ACENTER"))
+	}
+	if len(v.limitRows) == 0 {
+		iup.Append(box, iup.Label("The batteries have no charge thresholds."))
+	}
+}
+
+func (a *app) setChargeLimit(battery string, start, end int) {
+	if err := a.client.SetChargeThresholds(battery, start, end); err != nil {
+		iup.MessageError(a.dlg, helperMessage(err))
+	}
+	a.refresh()
 }
 
 func (a *app) chargeLimit(b struja.Device) string {
@@ -231,6 +276,13 @@ func (v *batteryView) update() {
 			if cell := v.cells[string(b.Path)+"/"+row]; cell != 0 {
 				cell.SetAttribute("TITLE", val)
 			}
+		}
+	}
+
+	for name, row := range v.limitRows {
+		if start, end, ok := a.sys.ChargeThresholds(name); ok && iup.GetFocus() != row[0] && iup.GetFocus() != row[1] {
+			row[0].SetAttribute("VALUE", strconv.Itoa(start))
+			row[1].SetAttribute("VALUE", strconv.Itoa(end))
 		}
 	}
 

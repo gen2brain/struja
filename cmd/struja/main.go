@@ -28,6 +28,7 @@ type app struct {
 	profiles    struja.Profiles
 	peripherals []struja.Peripheral
 	err         error
+	helperErr   error
 	pending     bool
 	canSleep    map[struja.Action]bool
 
@@ -87,10 +88,12 @@ func main() {
 		return iup.DEFAULT
 	}))
 
-	a.poll = iup.Timer().SetAttribute("TIME", "2000")
+	a.poll = iup.Timer().SetAttribute("TIME", "1000")
 	a.poll.SetCallback("ACTION_CB", iup.TimerActionFunc(func(iup.Ihandle) int {
 		if dialogVisible() {
 			a.displayTab.updateScreen()
+			a.performance.sampleNow()
+			a.performance.updateControls()
 		}
 		return iup.DEFAULT
 	}))
