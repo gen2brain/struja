@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 
 	"github.com/godbus/dbus/v5"
 )
@@ -101,7 +102,10 @@ func install() error {
 		fmt.Println("installed", f.path)
 	}
 	fmt.Println("installed", installBinary)
-	return reloadBus()
+	if err := reloadBus(); err != nil {
+		return err
+	}
+	return stopRunning()
 }
 
 // uninstall removes what install added.
@@ -117,7 +121,27 @@ func uninstall() error {
 			fmt.Println("removed", p)
 		}
 	}
-	return errors.Join(append(errs, reloadBus())...)
+	return errors.Join(append(errs, reloadBus(), stopRunning())...)
+}
+
+// stopRunning ends a helper that is still running the previous binary; D-Bus starts the new one on the next call.
+func stopRunning() error {
+	conn, err := dbus.ConnectSystemBus()
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+	var pid uint32
+	if err := conn.BusObject().Call("org.freedesktop.DBus.GetConnectionUnixProcessID", 0, busName).Store(&pid); err != nil {
+		return nil
+	}
+	if p, err := os.FindProcess(int(pid)); err == nil {
+		if err := p.Signal(syscall.SIGTERM); err != nil {
+			return err
+		}
+		fmt.Println("stopped the running helper")
+	}
+	return nil
 }
 
 func reloadBus() error {
