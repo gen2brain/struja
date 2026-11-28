@@ -86,7 +86,7 @@ func newPerformanceView() *performanceView {
 
 	v.turbo = iup.Toggle("Turbo")
 	v.turbo.SetCallback("ACTION", iup.ToggleActionFunc(func(_ iup.Ihandle, state int) int {
-		v.helperCall(a.client.SetTurbo(state == 1))
+		a.helperCall(func() error { return a.client.SetTurbo(state == 1) }, v.readBack)
 		return iup.DEFAULT
 	}))
 	v.minMHz = iup.Text().SetAttributes("SPIN=YES, SPININC=100, VISIBLECOLUMNS=5")
@@ -95,14 +95,14 @@ func newPerformanceView() *performanceView {
 	v.apply.SetCallback("ACTION", iup.ActionFunc(func(iup.Ihandle) int {
 		lo, _ := strconv.Atoi(v.minMHz.GetAttribute("VALUE"))
 		hi, _ := strconv.Atoi(v.maxMHz.GetAttribute("VALUE"))
-		v.helperCall(a.client.SetFrequencyLimits(lo, hi))
+		a.helperCall(func() error { return a.client.SetFrequencyLimits(lo, hi) }, v.readBack)
 		return iup.DEFAULT
 	}))
 	v.reset = iup.Button("Full range").SetAttributes("PADDING=8x2")
 	v.reset.SetCallback("ACTION", iup.ActionFunc(func(iup.Ihandle) int {
 		if len(v.freq.CPUs) > 0 {
 			c := v.freq.CPUs[0]
-			v.helperCall(a.client.SetFrequencyLimits(c.HWMin, c.HWMax))
+			a.helperCall(func() error { return a.client.SetFrequencyLimits(c.HWMin, c.HWMax) }, v.readBack)
 		}
 		return iup.DEFAULT
 	}))
@@ -115,7 +115,8 @@ func newPerformanceView() *performanceView {
 	}()...)
 	v.fan.SetCallback("ACTION", iup.ListActionFunc(func(_ iup.Ihandle, _ string, item, state int) int {
 		if state == 1 && item >= 1 && item <= len(fanLevels) {
-			v.helperCall(a.client.SetFanLevel(fanLevels[item-1]))
+			level := fanLevels[item-1]
+			a.helperCall(func() error { return a.client.SetFanLevel(level) }, v.readBack)
 		}
 		return iup.DEFAULT
 	}))
@@ -132,11 +133,8 @@ func newPerformanceView() *performanceView {
 	return v
 }
 
-// helperCall reports the outcome of a helper call and reads the settings back.
-func (v *performanceView) helperCall(err error) {
-	if err != nil {
-		iup.MessageError(a.dlg, helperMessage(err))
-	}
+// readBack reads the settings back after a helper call.
+func (v *performanceView) readBack() {
 	v.sampleNow()
 	v.updateControls()
 }
@@ -196,7 +194,7 @@ func (v *performanceView) update() {
 	}
 	switch {
 	case len(p.All) == 0:
-		v.note.SetAttribute("TITLE", "power-profiles-daemon is not running.")
+		v.note.SetAttribute("TITLE", "Neither power-profiles-daemon nor tuned-ppd is running.")
 	case p.Degraded != "":
 		reason := degradedReasons[p.Degraded]
 		if reason == "" {
@@ -339,6 +337,7 @@ func (v *performanceView) updateControls() {
 		ready = true
 		v.helper.SetAttribute("TITLE", helperMessage(a.helperErr))
 	}
+	ready = ready && !a.helperBusy
 
 	v.turbo.SetAttribute("ACTIVE", yesNo(ready && v.freq.Turbo != nil))
 	if v.freq.Turbo != nil {

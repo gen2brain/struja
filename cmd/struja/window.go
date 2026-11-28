@@ -202,10 +202,7 @@ func (v *batteryView) rebuildLimits(batteries []struja.Device) {
 }
 
 func (a *app) setChargeLimit(battery string, start, end int) {
-	if err := a.client.SetChargeThresholds(battery, start, end); err != nil {
-		iup.MessageError(a.dlg, helperMessage(err))
-	}
-	a.refresh()
+	a.helperCall(func() error { return a.client.SetChargeThresholds(battery, start, end) }, a.refresh)
 }
 
 func (a *app) chargeLimit(b struja.Device) string {

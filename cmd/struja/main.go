@@ -29,6 +29,7 @@ type app struct {
 	peripherals []struja.Peripheral
 	err         error
 	helperErr   error
+	helperBusy  bool
 	pending     bool
 	canSleep    map[struja.Action]bool
 
@@ -171,6 +172,24 @@ func parseFlags() {
 // runOnMain runs fn on the main loop; safe from any goroutine.
 func runOnMain(fn func()) {
 	iup.PostMessage(a.dlg, "run", 0, fn)
+}
+
+// helperCall runs call off the main loop, as polkit may ask for a password, then reports its error and runs done.
+func (a *app) helperCall(call func() error, done func()) {
+	if a.helperBusy {
+		return
+	}
+	a.helperBusy = true
+	go func() {
+		err := call()
+		runOnMain(func() {
+			a.helperBusy = false
+			if err != nil {
+				iup.MessageError(a.dlg, helperMessage(err))
+			}
+			done()
+		})
+	}()
 }
 
 // watch refreshes on every change the services report, at most once per main loop turn.
