@@ -2,12 +2,10 @@ module github.com/gen2brain/struja/cmd/struja
 
 go 1.26.0
 
-replace github.com/gen2brain/struja => ../..
-
 require (
 	github.com/gen2brain/folio v0.3.1
 	github.com/gen2brain/iup-go/iup v0.41.1-0.20261128112502-e9f69fbb44ee
-	github.com/gen2brain/struja v0.0.0-00010101000000-000000000000
+	github.com/gen2brain/struja v0.1.0
 )
 
 require (
