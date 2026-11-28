@@ -139,7 +139,7 @@ func profileTitle(name string) string {
 var trayMenuKey string
 
 func (a *app) buildTrayMenu() {
-	key := fmt.Sprint(a.profiles.Active, a.keepScreen, a.keepSleep)
+	key := fmt.Sprint(a.profiles.Active, a.keepScreen, a.keepSleep, a.displayTab.hasBacklight)
 	for _, p := range a.profiles.All {
 		key += "," + p.Name
 	}
@@ -160,14 +160,16 @@ func (a *app) buildTrayMenu() {
 	if len(a.profiles.All) > 0 {
 		items = append(items, iup.MenuSeparator())
 	}
-	var levels []iup.Ihandle
-	for _, pct := range []int{25, 50, 75, 100} {
-		levels = append(levels, menuItem(fmt.Sprintf("%d%%", pct), func() {
-			a.displayTab.updateScreen()
-			a.displayTab.setScreen(float64(pct))
-		}))
+	if a.displayTab.hasBacklight {
+		var levels []iup.Ihandle
+		for _, pct := range []int{25, 50, 75, 100} {
+			levels = append(levels, menuItem(fmt.Sprintf("%d%%", pct), func() {
+				a.displayTab.updateScreen()
+				a.displayTab.setScreen(float64(pct))
+			}))
+		}
+		items = append(items, iup.Submenu("Brightness", iup.Menu(levels...)))
 	}
-	items = append(items, iup.Submenu("Brightness", iup.Menu(levels...)))
 	screen := menuItem("Keep the screen on", func() { a.setKeepAwake(!a.keepScreen, a.keepSleep) })
 	screen.SetAttribute("VALUE", onOff(a.keepScreen))
 	sleep := menuItem("Do not suspend automatically", func() { a.setKeepAwake(a.keepScreen, !a.keepSleep) })

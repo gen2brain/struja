@@ -65,7 +65,7 @@ func newPerformanceView() *performanceView {
 	v := &performanceView{buttons: map[string]iup.Ihandle{}}
 	v.profiles = iup.Hbox().SetAttributes("NGAP=12")
 	v.note = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
-	profile := iup.Frame(iup.Vbox(iup.Radio(v.profiles), v.note).SetAttributes("NMARGIN=6x6, NGAP=6")).SetAttribute("TITLE", "Power profile")
+	profile := iup.Frame(iup.Vbox(iup.Hbox(iup.Radio(v.profiles), iup.Fill()), v.note).SetAttributes("NMARGIN=6x6, NGAP=6")).SetAttribute("TITLE", "Power profile")
 
 	v.info = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
 	v.cores = iup.Canvas().SetAttributes("SIZE=300x40, BORDER=NO, EXPAND=HORIZONTAL")
@@ -206,6 +206,7 @@ func (v *performanceView) update() {
 	default:
 		v.note.SetAttribute("TITLE", "")
 	}
+	setShown(v.note, v.note.GetAttribute("TITLE") != "")
 	v.sampleNow()
 	v.updateControls()
 }
@@ -260,10 +261,11 @@ func (v *performanceView) sampleNow() {
 			info = append(info, fmt.Sprintf("average %.2f GHz", float64(total)/float64(len(v.freq.CPUs))/1000))
 		}
 	}
-	if l, ok := v.load[-1]; ok {
+	if l, ok := v.load[-1]; ok && !math.IsNaN(s.watts) {
 		info = append(info, fmt.Sprintf("load %.0f%%", l))
 	}
 	v.info.SetAttribute("TITLE", strings.Join(info, ", "))
+	setShown(v.info, len(info) > 0)
 
 	if !math.IsNaN(s.watts) {
 		title := fmt.Sprintf("Package power %.1f W", s.watts)
@@ -358,8 +360,7 @@ func (v *performanceView) updateControls() {
 	}
 
 	fan, ok := a.sys.ThinkPadFan()
-	v.fanFrame.SetAttribute("VISIBLE", yesNo(ok && fan.Settable))
-	v.fanFrame.SetAttribute("FLOATING", yesNo(!(ok && fan.Settable)))
+	setShown(v.fanFrame, ok && fan.Settable)
 	v.fan.SetAttribute("ACTIVE", yesNo(ready))
 	if i := slices.Index(fanLevels, fan.Level); i >= 0 {
 		v.fan.SetAttribute("VALUE", strconv.Itoa(i+1))

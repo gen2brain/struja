@@ -116,7 +116,7 @@ func newBatteryView() *batteryView {
 		v.canvas,
 	).SetAttributes("NMARGIN=6x6, NGAP=6")).SetAttribute("TITLE", "History")
 
-	v.table = iup.Frame(iup.Vbox()).SetAttribute("TITLE", "Batteries")
+	v.table = iup.Frame(iup.Vbox().SetAttributes("NMARGIN=6x6")).SetAttribute("TITLE", "Batteries")
 	v.devices = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
 	devices := iup.Frame(iup.Vbox(v.devices).SetAttributes("NMARGIN=6x6")).SetAttribute("TITLE", "Other devices")
 
@@ -144,7 +144,7 @@ func (v *batteryView) rebuildTable(batteries []struja.Device) {
 	if len(batteries) == 0 {
 		iup.Append(box, iup.Label("No battery").SetAttributes("EXPAND=HORIZONTAL"))
 	} else {
-		grid := iup.GridBox().SetAttributes(fmt.Sprintf("NUMDIV=%d, SIZELIN=-1, SIZECOL=-1, NGAPLIN=4, NGAPCOL=16, NMARGIN=6x6", len(batteries)+1))
+		grid := iup.GridBox().SetAttributes(fmt.Sprintf("NUMDIV=%d, SIZELIN=-1, SIZECOL=-1, NGAPLIN=4, NGAPCOL=16", len(batteries)+1))
 		iup.Append(grid, iup.Label(""))
 		for _, b := range batteries {
 			iup.Append(grid, iup.Label(b.NativePath).SetAttribute("FONTSTYLE", "Bold"))

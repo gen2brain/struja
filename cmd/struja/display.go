@@ -111,8 +111,7 @@ func (v *displayView) update() {
 	v.updateScreen()
 	level, maxLevel, err := a.client.KeyboardBacklight()
 	has := err == nil && maxLevel > 0
-	v.keyboardFrame.SetAttribute("VISIBLE", yesNo(has))
-	v.keyboardFrame.SetAttribute("FLOATING", yesNo(!has))
+	setShown(v.keyboardFrame, has)
 	if has {
 		v.keyboardLevel, v.keyboardMax = level, maxLevel
 		v.keyboard.SetAttribute("MAX", strconv.Itoa(maxLevel))
@@ -130,6 +129,16 @@ func yesNo(b bool) string {
 		return "YES"
 	}
 	return "NO"
+}
+
+// setShown shows h, or hides it and takes it out of the layout.
+func setShown(h iup.Ihandle, on bool) {
+	if h.GetAttribute("FLOATING") == yesNo(!on) {
+		return
+	}
+	h.SetAttribute("VISIBLE", yesNo(on))
+	h.SetAttribute("FLOATING", yesNo(!on))
+	iup.Refresh(h)
 }
 
 func onOff(b bool) string {
