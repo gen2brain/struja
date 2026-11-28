@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE policyconfig PUBLIC "-//freedesktop//DTD PolicyKit Policy Configuration 1.0//EN"
+ "http://www.freedesktop.org/standards/PolicyKit/1/policyconfig.dtd">
+<policyconfig>
+  <vendor>Struja</vendor>
+  <vendor_url>https://github.com/gen2brain/struja</vendor_url>
+  <icon_name>io.github.gen2brain.struja</icon_name>
+
+  <action id="io.github.gen2brain.struja.read">
+    <description>Read the processor power usage</description>
+    <message>Authentication is required to read the processor power usage</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>yes</allow_active>
+    </defaults>
+  </action>
+
+  <action id="io.github.gen2brain.struja.charge">
+    <description>Change the battery charge thresholds</description>
+    <message>Authentication is required to change the battery charge thresholds</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="io.github.gen2brain.struja.cpu">
+    <description>Change the processor frequency limits and turbo</description>
+    <message>Authentication is required to change the processor frequency limits and turbo</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+
+  <action id="io.github.gen2brain.struja.fan">
+    <description>Change the fan level</description>
+    <message>Authentication is required to change the fan level</message>
+    <defaults>
+      <allow_any>auth_admin</allow_any>
+      <allow_inactive>auth_admin</allow_inactive>
+      <allow_active>auth_admin_keep</allow_active>
+    </defaults>
+  </action>
+</policyconfig>

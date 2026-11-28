@@ -1,0 +1,11 @@
+[Desktop Entry]
+Name=Struja
+GenericName=Power manager
+Comment=Battery, brightness, power profiles and processor in the system tray
+Exec=struja
+Icon=io.github.gen2brain.struja
+Terminal=false
+Type=Application
+StartupNotify=true
+Categories=System;Monitor;
+Keywords=battery;power;brightness;cpu;

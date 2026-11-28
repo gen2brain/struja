@@ -1,0 +1,5 @@
+[D-BUS Service]
+Name=io.github.gen2brain.struja.Helper1
+Exec=/usr/libexec/strujad
+User=root
+SystemdService=strujad.service
