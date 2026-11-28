@@ -29,7 +29,7 @@ type performanceView struct {
 	key      string
 
 	info, cores, graph, graphTitle iup.Ihandle
-	temps                          iup.Ihandle
+	temps                          [3]iup.Ihandle
 	turbo, minMHz, maxMHz, apply   iup.Ihandle
 	reset, fan, fanFrame, helper   iup.Ihandle
 
@@ -68,21 +68,23 @@ func newPerformanceView() *performanceView {
 	profile := iup.Frame(iup.Vbox(iup.Hbox(iup.Radio(v.profiles), iup.Fill()), v.note).SetAttributes("NMARGIN=6x6, NGAP=6")).SetAttribute("TITLE", "Power profile")
 
 	v.info = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
-	v.cores = iup.Canvas().SetAttributes("SIZE=300x40, BORDER=NO, EXPAND=HORIZONTAL")
+	v.cores = iup.Canvas().SetAttributes("SIZE=300x32, BORDER=NO, EXPAND=HORIZONTAL")
 	v.cores.SetCallback("ACTION", iup.ActionFunc(func(ih iup.Ihandle) int {
 		v.drawCores(ih)
 		return iup.DEFAULT
 	}))
 	v.graphTitle = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
-	v.graph = iup.Canvas().SetAttributes("SIZE=300x45, BORDER=NO, EXPAND=YES")
+	v.graph = iup.Canvas().SetAttributes("SIZE=300x36, BORDER=NO, EXPAND=YES")
 	v.graph.SetCallback("ACTION", iup.ActionFunc(func(ih iup.Ihandle) int {
 		v.drawGraph(ih)
 		return iup.DEFAULT
 	}))
 	processor := iup.Frame(iup.Vbox(v.info, v.cores, v.graphTitle, v.graph).SetAttributes("NMARGIN=6x6, NGAP=6")).SetAttribute("TITLE", "Processor")
 
-	v.temps = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
-	temps := iup.Frame(iup.Vbox(v.temps).SetAttributes("NMARGIN=6x6")).SetAttribute("TITLE", "Temperatures")
+	for i := range v.temps {
+		v.temps[i] = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
+	}
+	temps := iup.Frame(iup.Hbox(v.temps[:]...).SetAttributes("NMARGIN=6x6, NGAP=12, HOMOGENEOUS=YES")).SetAttribute("TITLE", "Temperatures")
 
 	v.turbo = iup.Toggle("Turbo")
 	v.turbo.SetCallback("ACTION", iup.ToggleActionFunc(func(_ iup.Ihandle, state int) int {
@@ -123,13 +125,12 @@ func newPerformanceView() *performanceView {
 	v.fanFrame = iup.Hbox(iup.Label("Fan"), v.fan).SetAttributes("NGAP=8, ALIGNMENT=ACENTER")
 	v.helper = iup.Label("").SetAttributes("SIZE=200x, EXPAND=HORIZONTAL, WORDWRAP=YES")
 	controls := iup.Frame(iup.Vbox(
-		v.turbo,
-		iup.Hbox(iup.Label("Frequency from"), v.minMHz, iup.Label("to"), v.maxMHz, iup.Label("MHz"), v.apply, v.reset).SetAttributes("NGAP=6, ALIGNMENT=ACENTER"),
-		v.fanFrame,
+		iup.Hbox(iup.Label("Frequency from"), v.minMHz, iup.Label("to"), v.maxMHz, iup.Label("MHz"), v.apply, v.reset, iup.Fill()).SetAttributes("NGAP=6, ALIGNMENT=ACENTER"),
+		iup.Hbox(v.turbo, v.fanFrame).SetAttributes("NGAP=24, ALIGNMENT=ACENTER"),
 		v.helper,
 	).SetAttributes("NMARGIN=6x6, NGAP=8")).SetAttribute("TITLE", "Settings")
 
-	v.box = iup.Vbox(profile, processor, temps, controls).SetAttributes("NMARGIN=10x10, NGAP=10")
+	v.box = iup.Vbox(profile, processor, temps, controls).SetAttributes("NMARGIN=8x8, NGAP=8")
 	return v
 }
 
@@ -323,7 +324,13 @@ func (v *performanceView) updateTemps() {
 	if len(lines) == 0 {
 		lines = []string{"No sensors"}
 	}
-	v.temps.SetAttribute("TITLE", strings.Join(lines, "\n"))
+	var cols [len(v.temps)][]string
+	for i, l := range lines {
+		cols[i%len(cols)] = append(cols[i%len(cols)], l)
+	}
+	for i, t := range v.temps {
+		t.SetAttribute("TITLE", strings.Join(cols[i], "\n"))
+	}
 }
 
 func (v *performanceView) updateControls() {
@@ -337,6 +344,7 @@ func (v *performanceView) updateControls() {
 		ready = true
 		v.helper.SetAttribute("TITLE", helperMessage(a.helperErr))
 	}
+	setShown(v.helper, a.helperErr != nil)
 	ready = ready && !a.helperBusy
 
 	v.turbo.SetAttribute("ACTIVE", yesNo(ready && v.freq.Turbo != nil))

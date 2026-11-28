@@ -17,15 +17,16 @@ type batteryHistory struct {
 }
 
 type batteryView struct {
-	box                         iup.Ihandle
-	image, percent, state, rate iup.Ihandle
-	kind, span, canvas          iup.Ihandle
-	table, devices, limits      iup.Ihandle
-	limitRows                   map[string][2]iup.Ihandle
-	tableKey                    string
-	cells                       map[string]iup.Ihandle
-	history                     []batteryHistory
-	fetched                     time.Time
+	box                    iup.Ihandle
+	image, percent, state  iup.Ihandle
+	kind, span, canvas     iup.Ihandle
+	table, devices, limits iup.Ihandle
+	devicesFrame           iup.Ihandle
+	limitRows              map[string][2]iup.Ihandle
+	tableKey               string
+	cells                  map[string]iup.Ihandle
+	history                []batteryHistory
+	fetched                time.Time
 }
 
 var spans = []struct {
@@ -87,8 +88,7 @@ func newBatteryView() *batteryView {
 	v.image = iup.Label("")
 	v.percent = iup.Label("").SetAttributes("FONTSTYLE=Bold, FONTSIZE=26, EXPAND=HORIZONTAL")
 	v.state = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
-	v.rate = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
-	summary := iup.Hbox(v.image, iup.Vbox(v.percent, v.state, v.rate).SetAttributes("NGAP=2")).SetAttributes("NGAP=12, ALIGNMENT=ACENTER")
+	summary := iup.Hbox(v.image, iup.Vbox(v.percent, v.state).SetAttributes("NGAP=2")).SetAttributes("NGAP=12, ALIGNMENT=ACENTER")
 
 	titles := make([]string, len(spans))
 	for i, s := range spans {
@@ -97,7 +97,7 @@ func newBatteryView() *batteryView {
 	v.kind = dropdown("Charge", "Power")
 	v.span = dropdown(titles...)
 	v.span.SetAttribute("VALUE", "3")
-	v.canvas = iup.Canvas().SetAttributes("SIZE=300x70, BORDER=NO, EXPAND=YES")
+	v.canvas = iup.Canvas().SetAttributes("SIZE=300x36, BORDER=NO, EXPAND=YES")
 	v.canvas.SetCallback("ACTION", iup.ActionFunc(func(ih iup.Ihandle) int {
 		v.draw(ih)
 		return iup.DEFAULT
@@ -118,14 +118,14 @@ func newBatteryView() *batteryView {
 
 	v.table = iup.Frame(iup.Vbox().SetAttributes("NMARGIN=6x6")).SetAttribute("TITLE", "Batteries")
 	v.devices = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
-	devices := iup.Frame(iup.Vbox(v.devices).SetAttributes("NMARGIN=6x6")).SetAttribute("TITLE", "Other devices")
+	v.devicesFrame = iup.Frame(iup.Vbox(v.devices).SetAttributes("NMARGIN=6x6")).SetAttribute("TITLE", "Other devices")
 
 	v.limits = iup.Frame(iup.Vbox().SetAttributes("NMARGIN=6x6, NGAP=6")).SetAttribute("TITLE", "Charge limit")
-	v.box = iup.Vbox(summary, history, v.table, v.limits, devices).SetAttributes("NMARGIN=10x10, NGAP=10")
+	v.box = iup.Vbox(summary, history, v.table, v.limits, v.devicesFrame).SetAttributes("NMARGIN=8x8, NGAP=8")
 	return v
 }
 
-var batteryRows = []string{"Charge", "State", "Health", "Cycles", "Energy", "Design capacity", "Voltage", "Charge limit", "Model"}
+var batteryRows = []string{"Charge", "State", "Health", "Cycles", "Energy", "Voltage", "Model"}
 
 func (v *batteryView) rebuildTable(batteries []struja.Device) {
 	key := ""
@@ -144,7 +144,7 @@ func (v *batteryView) rebuildTable(batteries []struja.Device) {
 	if len(batteries) == 0 {
 		iup.Append(box, iup.Label("No battery").SetAttributes("EXPAND=HORIZONTAL"))
 	} else {
-		grid := iup.GridBox().SetAttributes(fmt.Sprintf("NUMDIV=%d, SIZELIN=-1, SIZECOL=-1, NGAPLIN=4, NGAPCOL=16", len(batteries)+1))
+		grid := iup.GridBox().SetAttributes(fmt.Sprintf("NUMDIV=%d, SIZELIN=-1, SIZECOL=-1, NGAPLIN=2, NGAPCOL=16", len(batteries)+1))
 		iup.Append(grid, iup.Label(""))
 		for _, b := range batteries {
 			iup.Append(grid, iup.Label(b.NativePath).SetAttribute("FONTSTYLE", "Bold"))
@@ -205,22 +205,6 @@ func (a *app) setChargeLimit(battery string, start, end int) {
 	a.helperCall(func() error { return a.client.SetChargeThresholds(battery, start, end) }, a.refresh)
 }
 
-func (a *app) chargeLimit(b struja.Device) string {
-	start, end, ok := a.sys.ChargeThresholds(b.NativePath)
-	switch {
-	case ok && (start > 0 || end < 100):
-		if start > 0 {
-			return fmt.Sprintf("%d%% to %d%%", start, end)
-		}
-		return fmt.Sprintf("up to %d%%", end)
-	case b.ChargeThresholdSupported && b.ChargeThresholdEnabled:
-		return fmt.Sprintf("%d%% to %d%%", b.ChargeStartThreshold, b.ChargeEndThreshold)
-	case ok || b.ChargeThresholdSupported:
-		return "Off"
-	}
-	return "Not supported"
-}
-
 func (v *batteryView) update() {
 	if v == nil {
 		return
@@ -240,14 +224,11 @@ func (v *batteryView) update() {
 	if a.err != nil {
 		v.percent.SetAttribute("TITLE", "-")
 		v.state.SetAttribute("TITLE", a.err.Error())
-		v.rate.SetAttribute("TITLE", "")
 	} else if !present {
 		v.percent.SetAttribute("TITLE", "No battery")
-		v.state.SetAttribute("TITLE", "")
-		v.rate.SetAttribute("TITLE", "On AC power")
+		v.state.SetAttribute("TITLE", "On AC power")
 	} else {
 		v.percent.SetAttribute("TITLE", fmt.Sprintf("%.0f%%", d.Percentage))
-		v.state.SetAttribute("TITLE", strings.TrimPrefix(a.summary(), fmt.Sprintf("%.0f%%, ", d.Percentage)))
 		source := "On AC power"
 		if a.onBattery {
 			source = "On battery"
@@ -255,7 +236,7 @@ func (v *batteryView) update() {
 		if d.EnergyRate > 0 {
 			source += fmt.Sprintf(", %.1f W", d.EnergyRate)
 		}
-		v.rate.SetAttribute("TITLE", source)
+		v.state.SetAttribute("TITLE", strings.TrimPrefix(a.summary(), fmt.Sprintf("%.0f%%, ", d.Percentage))+" · "+source)
 	}
 
 	v.rebuildTable(a.batteries)
@@ -265,15 +246,13 @@ func (v *batteryView) update() {
 			cycles = strconv.Itoa(int(b.ChargeCycles))
 		}
 		values := map[string]string{
-			"Charge":          fmt.Sprintf("%.0f%%", b.Percentage),
-			"State":           b.State.String(),
-			"Health":          fmt.Sprintf("%.0f%%", b.Health()),
-			"Cycles":          cycles,
-			"Energy":          fmt.Sprintf("%.1f of %.1f Wh", b.Energy, b.EnergyFull),
-			"Design capacity": fmt.Sprintf("%.1f Wh", b.EnergyFullDesign),
-			"Voltage":         fmt.Sprintf("%.2f V", b.Voltage),
-			"Charge limit":    a.chargeLimit(b),
-			"Model":           strings.TrimSpace(b.Vendor + " " + b.Model),
+			"Charge":  fmt.Sprintf("%.0f%%", b.Percentage),
+			"State":   b.State.String(),
+			"Health":  fmt.Sprintf("%.0f%% of %.1f Wh", b.Health(), b.EnergyFullDesign),
+			"Cycles":  cycles,
+			"Energy":  fmt.Sprintf("%.1f of %.1f Wh", b.Energy, b.EnergyFull),
+			"Voltage": fmt.Sprintf("%.2f V", b.Voltage),
+			"Model":   strings.TrimSpace(b.Vendor + " " + b.Model),
 		}
 		for row, val := range values {
 			if cell := v.cells[string(b.Path)+"/"+row]; cell != 0 {
@@ -303,10 +282,8 @@ func (v *batteryView) update() {
 		}
 		lines = append(lines, line)
 	}
-	if len(lines) == 0 {
-		lines = []string{"None"}
-	}
 	v.devices.SetAttribute("TITLE", strings.Join(lines, "\n"))
+	setShown(v.devicesFrame, len(lines) > 0)
 
 	if time.Since(v.fetched) > time.Minute {
 		kind := struja.HistoryCharge
@@ -362,9 +339,13 @@ func (v *batteryView) draw(ih iup.Ihandle) {
 	ih.SetAttribute("DRAWSTYLE", "STROKE")
 	ih.SetAttribute("DRAWLINEWIDTH", "1")
 	ih.SetAttribute("DRAWTEXTALIGNMENT", "ARIGHT")
-	for i := 0; i <= 4; i++ {
-		val := top * float64(i) / 4
-		y := bottom - int(float64(bottom-topY)*float64(i)/4)
+	steps := 4
+	for steps > 1 && (bottom-topY)/steps < th+4 {
+		steps /= 2
+	}
+	for i := 0; i <= steps; i++ {
+		val := top * float64(i) / float64(steps)
+		y := bottom - int(float64(bottom-topY)*float64(i)/float64(steps))
 		ih.SetAttribute("DRAWCOLOR", faint)
 		iup.DrawLine(ih, left, y, right, y)
 		ih.SetAttribute("DRAWCOLOR", dim)

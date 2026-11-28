@@ -50,7 +50,7 @@ func newDisplayView() *displayView {
 	}
 	awake := iup.Frame(iup.Vbox(v.awakeScreen, v.awakeSleep).SetAttributes("NMARGIN=6x6, NGAP=6")).SetAttribute("TITLE", "Keep awake")
 
-	v.box = iup.Vbox(screen, v.keyboardFrame, awake).SetAttributes("NMARGIN=10x10, NGAP=10")
+	v.box = iup.Vbox(screen, v.keyboardFrame, awake).SetAttributes("NMARGIN=8x8, NGAP=8")
 	return v
 }
 

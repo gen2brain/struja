@@ -98,7 +98,7 @@ func newSettingsView() *settingsView {
 	helper := iup.Frame(iup.Vbox(v.helper).SetAttributes("NMARGIN=6x6")).SetAttribute("TITLE", "Helper")
 
 	about := iup.Frame(iup.Vbox(iup.Label("Struja "+appVersion).SetAttributes("EXPAND=HORIZONTAL")).SetAttributes("NMARGIN=6x6")).SetAttribute("TITLE", "About")
-	v.box = iup.Vbox(startup, helper, about).SetAttributes("NMARGIN=10x10, NGAP=10")
+	v.box = iup.Vbox(startup, helper, about).SetAttributes("NMARGIN=8x8, NGAP=8")
 	return v
 }
 
