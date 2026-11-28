@@ -214,6 +214,7 @@ func (a *app) refresh() {
 	a.battery.update()
 	a.displayTab.update()
 	a.performance.update()
+	iup.Refresh(a.dlg)
 	a.updateTray()
 	a.runRules()
 }

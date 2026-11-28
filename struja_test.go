@@ -518,6 +518,10 @@ func TestEngine(t *testing.T) {
 	if got := e.Evaluate(rules, PowerState{Time: t0, Percent: 5, OnBattery: true}); len(got) != 1 || rules[got[0]].Name != "low" {
 		t.Errorf("after reset: %v", got)
 	}
+	e.Reset()
+	if got := e.Evaluate(rules, PowerState{Time: t0, Percent: 10.4, OnBattery: true}); len(got) != 1 || rules[got[0]].Name != "low" {
+		t.Errorf("10.4%% shown as 10%%: %v", got)
+	}
 }
 
 func TestUPowerPolicy(t *testing.T) {

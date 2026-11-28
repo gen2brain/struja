@@ -2,6 +2,7 @@ package struja
 
 import (
 	"bufio"
+	"math"
 	"os"
 	"path/filepath"
 	"slices"
@@ -90,6 +91,7 @@ const (
 )
 
 // Engine fires each rule once per crossing of its value and arms it again after the state moves back.
+// Battery levels compare the percentage rounded as it is shown.
 type Engine struct {
 	armed        map[int]bool
 	prev         *PowerState
@@ -110,6 +112,7 @@ func (e *Engine) Evaluate(rules []Rule, state PowerState) []int {
 	if state.OnBattery && (e.prev == nil || !e.prev.OnBattery) {
 		e.onBatterySet = state.Time
 	}
+	percent := math.Round(state.Percent)
 	var fired []int
 	for i, r := range rules {
 		armed, seen := e.armed[i]
@@ -127,11 +130,11 @@ func (e *Engine) Evaluate(rules []Rule, state PowerState) []int {
 		}
 		switch r.Trigger {
 		case BatteryBelow:
-			level(state.OnBattery && !state.Charging && state.Percent <= r.Value,
-				!state.OnBattery || state.Percent > r.Value+levelHysteresis)
+			level(state.OnBattery && !state.Charging && percent <= r.Value,
+				!state.OnBattery || percent > r.Value+levelHysteresis)
 		case BatteryAbove:
-			level(state.Charging && state.Percent >= r.Value,
-				!state.Charging || state.Percent < r.Value-levelHysteresis)
+			level(state.Charging && percent >= r.Value,
+				!state.Charging || percent < r.Value-levelHysteresis)
 		case OnBatteryFor:
 			level(state.OnBattery && state.Time.Sub(e.onBatterySet) >= time.Duration(r.Value*float64(time.Minute)),
 				!state.OnBattery)
