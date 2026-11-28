@@ -277,7 +277,7 @@ func newRulesView() *rulesView {
 	).SetAttributes("NGAP=4, NORMALIZESIZE=HORIZONTAL")
 	rules := iup.Frame(iup.Hbox(v.list, buttons).SetAttributes("NMARGIN=6x6, NGAP=6")).SetAttribute("TITLE", "Rules")
 
-	v.policy = iup.Label("").SetAttributes("EXPAND=HORIZONTAL, WORDWRAP=YES")
+	v.policy = iup.Label("").SetAttributes("SIZE=200x, EXPAND=HORIZONTAL, WORDWRAP=YES")
 	v.box = iup.Vbox(sets, rules, v.policy).SetAttributes("NMARGIN=10x10, NGAP=10")
 	return v
 }

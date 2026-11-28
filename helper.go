@@ -18,6 +18,8 @@ var (
 	ErrNoHelper = errors.New("struja: the helper is not installed")
 	// ErrNotAuthorized is returned when polkit refuses a helper call.
 	ErrNotAuthorized = errors.New("struja: not authorized")
+	// ErrNotSupported is returned when the hardware lacks what a helper call needs.
+	ErrNotSupported = errors.New("struja: not supported by this hardware")
 	// ErrAuthenticationRequired is returned when a helper call needs a password and no polkit authentication agent runs.
 	ErrAuthenticationRequired = errors.New("struja: authentication required, but no authentication agent is running")
 )
@@ -35,6 +37,8 @@ func helperError(err error) error {
 			return ErrNotAuthorized
 		case helperIface + ".Error.AuthenticationRequired":
 			return ErrAuthenticationRequired
+		case helperIface + ".Error.NotSupported":
+			return ErrNotSupported
 		}
 	}
 	return err

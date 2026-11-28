@@ -38,8 +38,9 @@ func mainDialog() iup.Ihandle {
 	a.displayTab = newDisplayView()
 	a.performance = newPerformanceView()
 	a.rulesTab = newRulesView()
-	tabs := iup.Tabs(a.battery.box, a.displayTab.box, a.performance.box, a.rulesTab.box)
-	for i, title := range []string{"Battery", "Display", "Performance", "Rules"} {
+	a.settingsTab = newSettingsView()
+	tabs := iup.Tabs(a.battery.box, a.displayTab.box, a.performance.box, a.rulesTab.box, a.settingsTab.box)
+	for i, title := range []string{"Battery", "Display", "Performance", "Rules", "Settings"} {
 		tabs.SetAttribute("TABTITLE"+strconv.Itoa(i), title)
 	}
 
@@ -82,7 +83,7 @@ func listIndex(l iup.Ihandle) int {
 }
 
 func newBatteryView() *batteryView {
-	v := &batteryView{cells: map[string]iup.Ihandle{}, limitRows: map[string][2]iup.Ihandle{}}
+	v := &batteryView{cells: map[string]iup.Ihandle{}, limitRows: map[string][2]iup.Ihandle{}, tableKey: "-"}
 	v.image = iup.Label("")
 	v.percent = iup.Label("").SetAttributes("FONTSTYLE=Bold, FONTSIZE=26, EXPAND=HORIZONTAL")
 	v.state = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
@@ -141,7 +142,7 @@ func (v *batteryView) rebuildTable(batteries []struja.Device) {
 	}
 	clear(v.cells)
 	if len(batteries) == 0 {
-		iup.Append(box, iup.Label("No battery"))
+		iup.Append(box, iup.Label("No battery").SetAttributes("EXPAND=HORIZONTAL"))
 	} else {
 		grid := iup.GridBox().SetAttributes(fmt.Sprintf("NUMDIV=%d, SIZELIN=-1, SIZECOL=-1, NGAPLIN=4, NGAPCOL=16, NMARGIN=6x6", len(batteries)+1))
 		iup.Append(grid, iup.Label(""))
@@ -196,7 +197,7 @@ func (v *batteryView) rebuildLimits(batteries []struja.Device) {
 			SetAttributes("NGAP=6, ALIGNMENT=ACENTER"))
 	}
 	if len(v.limitRows) == 0 {
-		iup.Append(box, iup.Label("The batteries have no charge thresholds."))
+		iup.Append(box, iup.Label("The batteries have no charge thresholds.").SetAttributes("EXPAND=HORIZONTAL"))
 	}
 }
 
@@ -243,6 +244,10 @@ func (v *batteryView) update() {
 		v.percent.SetAttribute("TITLE", "-")
 		v.state.SetAttribute("TITLE", a.err.Error())
 		v.rate.SetAttribute("TITLE", "")
+	} else if !present {
+		v.percent.SetAttribute("TITLE", "No battery")
+		v.state.SetAttribute("TITLE", "")
+		v.rate.SetAttribute("TITLE", "On AC power")
 	} else {
 		v.percent.SetAttribute("TITLE", fmt.Sprintf("%.0f%%", d.Percentage))
 		v.state.SetAttribute("TITLE", strings.TrimPrefix(a.summary(), fmt.Sprintf("%.0f%%, ", d.Percentage)))

@@ -120,7 +120,7 @@ func newPerformanceView() *performanceView {
 		return iup.DEFAULT
 	}))
 	v.fanFrame = iup.Hbox(iup.Label("Fan"), v.fan).SetAttributes("NGAP=8, ALIGNMENT=ACENTER")
-	v.helper = iup.Label("").SetAttributes("EXPAND=HORIZONTAL, WORDWRAP=YES")
+	v.helper = iup.Label("").SetAttributes("SIZE=200x, EXPAND=HORIZONTAL, WORDWRAP=YES")
 	controls := iup.Frame(iup.Vbox(
 		v.turbo,
 		iup.Hbox(iup.Label("Frequency from"), v.minMHz, iup.Label("to"), v.maxMHz, iup.Label("MHz"), v.apply, v.reset).SetAttributes("NGAP=6, ALIGNMENT=ACENTER"),
@@ -149,6 +149,8 @@ func helperMessage(err error) string {
 		return "This needs a password, but no polkit authentication agent is running."
 	case errors.Is(err, struja.ErrNotAuthorized):
 		return "Not authorized."
+	case errors.Is(err, struja.ErrNotSupported):
+		return "This processor has no power counters."
 	}
 	return err.Error()
 }
@@ -250,11 +252,13 @@ func (v *performanceView) sampleNow() {
 		if c.EPP != "" {
 			info = append(info, "energy preference "+strings.ReplaceAll(c.EPP, "_", " "))
 		}
-		total := 0
-		for _, cpu := range v.freq.CPUs {
-			total += cpu.Cur
+		if v.hasFrequency() {
+			total := 0
+			for _, cpu := range v.freq.CPUs {
+				total += cpu.Cur
+			}
+			info = append(info, fmt.Sprintf("average %.2f GHz", float64(total)/float64(len(v.freq.CPUs))/1000))
 		}
-		info = append(info, fmt.Sprintf("average %.2f GHz", float64(total)/float64(len(v.freq.CPUs))/1000))
 	}
 	if l, ok := v.load[-1]; ok {
 		info = append(info, fmt.Sprintf("load %.0f%%", l))
@@ -274,6 +278,10 @@ func (v *performanceView) sampleNow() {
 	v.updateTemps()
 	iup.Redraw(v.cores, 0)
 	iup.Redraw(v.graph, 0)
+}
+
+func (v *performanceView) hasFrequency() bool {
+	return slices.ContainsFunc(v.freq.CPUs, func(c struja.CPU) bool { return c.HWMax > 0 })
 }
 
 func sensorTitle(s struja.Sensor) string {
@@ -346,7 +354,7 @@ func (v *performanceView) updateControls() {
 		}
 	}
 	for _, h := range []iup.Ihandle{v.minMHz, v.maxMHz, v.apply, v.reset} {
-		h.SetAttribute("ACTIVE", yesNo(ready && len(v.freq.CPUs) > 0))
+		h.SetAttribute("ACTIVE", yesNo(ready && v.hasFrequency()))
 	}
 
 	fan, ok := a.sys.ThinkPadFan()
@@ -389,14 +397,18 @@ func (v *performanceView) drawCores(ih iup.Ihandle) {
 		ih.SetAttribute("DRAWSTYLE", "FILL")
 		ih.SetAttribute("DRAWCOLOR", faint)
 		iup.DrawRoundedRectangle(ih, x0, top, x1, bottom, 3)
+		fill := v.load[c.ID] / 100
+		label := fmt.Sprintf("%.0f%%", v.load[c.ID])
 		if c.HWMax > 0 {
-			bh := int(float64(bottom-top) * math.Min(float64(c.Cur)/float64(c.HWMax), 1))
-			ih.SetAttribute("DRAWCOLOR", loadColor(v.load[c.ID]))
-			iup.DrawRoundedRectangle(ih, x0, bottom-max(bh, 2), x1, bottom, 3)
+			fill = float64(c.Cur) / float64(c.HWMax)
+			label = fmt.Sprintf("%.1f", float64(c.Cur)/1000)
 		}
+		bh := int(float64(bottom-top) * math.Min(fill, 1))
+		ih.SetAttribute("DRAWCOLOR", loadColor(v.load[c.ID]))
+		iup.DrawRoundedRectangle(ih, x0, bottom-max(bh, 2), x1, bottom, 3)
 		ih.SetAttribute("DRAWCOLOR", dim)
 		ih.SetAttribute("DRAWTEXTALIGNMENT", "ACENTER")
-		iup.DrawText(ih, fmt.Sprintf("%.1f", float64(c.Cur)/1000), int(float64(i)*slot), bottom+2, int(slot), th)
+		iup.DrawText(ih, label, int(float64(i)*slot), bottom+2, int(slot), th)
 	}
 }
 

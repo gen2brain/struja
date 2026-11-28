@@ -35,15 +35,17 @@ type app struct {
 	inhibit               *os.File
 	keepScreen, keepSleep bool
 
-	rules   ruleConfig
-	engine  struja.Engine
-	resumed bool
+	settings settings
+	rules    ruleConfig
+	engine   struja.Engine
+	resumed  bool
 
 	dlg, tray, timer, poll iup.Ihandle
 	battery                *batteryView
 	displayTab             *displayView
 	performance            *performanceView
 	rulesTab               *rulesView
+	settingsTab            *settingsView
 }
 
 var a = &app{sys: struja.Host}
@@ -82,6 +84,7 @@ func main() {
 	a.client = c
 
 	a.rules = loadRules()
+	a.settings = loadSettings()
 	loadAppIcon()
 	a.dlg = mainDialog()
 	a.tray = newTray()
@@ -110,8 +113,13 @@ func main() {
 	}
 
 	a.refresh()
-	iup.ShowXY(a.dlg, iup.CENTER, iup.CENTER)
+	if a.settings.StartHidden && a.tray != 0 {
+		iup.Map(a.dlg)
+	} else {
+		iup.ShowXY(a.dlg, iup.CENTER, iup.CENTER)
+	}
 	a.rulesTab.update()
+	a.settingsTab.update()
 	a.timer.SetAttribute("RUN", "YES")
 	a.poll.SetAttribute("RUN", "YES")
 	a.watch()

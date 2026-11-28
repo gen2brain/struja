@@ -92,12 +92,14 @@ func uninstall() error {
 	return errors.Join(errs...)
 }
 
-// helperBinary finds strujad next to this executable or on PATH.
+// helperBinary finds strujad next to this executable, in ../share/struja from it, or on PATH.
 func helperBinary() (string, error) {
 	if exe, err := executable(); err == nil {
-		p := filepath.Join(filepath.Dir(exe), "strujad")
-		if _, err := os.Stat(p); err == nil {
-			return p, nil
+		dir := filepath.Dir(exe)
+		for _, p := range []string{filepath.Join(dir, "strujad"), filepath.Join(dir, "..", "share", "struja", "strujad")} {
+			if _, err := os.Stat(p); err == nil {
+				return p, nil
+			}
 		}
 	}
 	if p, err := exec.LookPath("strujad"); err == nil {
