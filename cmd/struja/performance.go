@@ -67,7 +67,7 @@ func newPerformanceView() *performanceView {
 	v.note = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
 	profile := iup.Frame(iup.Vbox(iup.Hbox(iup.Radio(v.profiles), iup.Fill()), v.note).SetAttributes("NMARGIN=6x6, NGAP=6")).SetAttribute("TITLE", "Power profile")
 
-	v.info = iup.Label("").SetAttributes("EXPAND=HORIZONTAL")
+	v.info = iup.Label("").SetAttributes("SIZE=100x, EXPAND=HORIZONTAL, ELLIPSIS=YES")
 	v.cores = iup.Canvas().SetAttributes("SIZE=300x32, BORDER=NO, EXPAND=HORIZONTAL")
 	v.cores.SetCallback("ACTION", iup.ActionFunc(func(ih iup.Ihandle) int {
 		v.drawCores(ih)
