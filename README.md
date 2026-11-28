@@ -28,4 +28,4 @@ Install
 
 `struja install-helper` installs `strujad`, a small helper that reads the processor power and changes the charge limit, turbo, frequency limits and fan level. Each change is authorized through polkit. Everything else works without it. `struja install` adds Struja to the desktop menu.
 
-Struja reads UPower, power-profiles-daemon and logind, which most desktop Linux systems run.
+Struja reads UPower, power-profiles-daemon or tuned-ppd, and logind, which most desktop Linux systems run.
