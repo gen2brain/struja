@@ -29,9 +29,15 @@ type app struct {
 	peripherals []struja.Peripheral
 	err         error
 	pending     bool
+	canSleep    map[struja.Action]bool
 
-	dlg, tray, timer iup.Ihandle
-	battery          *batteryView
+	inhibit               *os.File
+	keepScreen, keepSleep bool
+
+	dlg, tray, timer, poll iup.Ihandle
+	battery                *batteryView
+	displayTab             *displayView
+	performance            *performanceView
 }
 
 var a = &app{sys: struja.Host}
@@ -81,9 +87,23 @@ func main() {
 		return iup.DEFAULT
 	}))
 
+	a.poll = iup.Timer().SetAttribute("TIME", "2000")
+	a.poll.SetCallback("ACTION_CB", iup.TimerActionFunc(func(iup.Ihandle) int {
+		if dialogVisible() {
+			a.displayTab.updateScreen()
+		}
+		return iup.DEFAULT
+	}))
+	a.canSleep = map[struja.Action]bool{}
+	for _, act := range []struja.Action{struja.Suspend, struja.Hibernate} {
+		answer, err := c.Can(act)
+		a.canSleep[act] = err == nil && (answer == "yes" || answer == "challenge")
+	}
+
 	a.refresh()
 	iup.ShowXY(a.dlg, iup.CENTER, iup.CENTER)
 	a.timer.SetAttribute("RUN", "YES")
+	a.poll.SetAttribute("RUN", "YES")
 	a.watch()
 	iup.MainLoop()
 }
@@ -179,6 +199,8 @@ func (a *app) refresh() {
 	a.peripherals = a.sys.Peripherals()
 
 	a.battery.update()
+	a.displayTab.update()
+	a.performance.update()
 	a.updateTray()
 }
 

@@ -139,7 +139,7 @@ func profileTitle(name string) string {
 var trayMenuKey string
 
 func (a *app) buildTrayMenu() {
-	key := a.profiles.Active
+	key := fmt.Sprint(a.profiles.Active, a.keepScreen, a.keepSleep)
 	for _, p := range a.profiles.All {
 		key += "," + p.Name
 	}
@@ -160,6 +160,25 @@ func (a *app) buildTrayMenu() {
 	if len(a.profiles.All) > 0 {
 		items = append(items, iup.MenuSeparator())
 	}
+	var levels []iup.Ihandle
+	for _, pct := range []int{25, 50, 75, 100} {
+		levels = append(levels, menuItem(fmt.Sprintf("%d%%", pct), func() {
+			a.displayTab.updateScreen()
+			a.displayTab.setScreen(float64(pct))
+		}))
+	}
+	items = append(items, iup.Submenu("Brightness", iup.Menu(levels...)))
+	screen := menuItem("Keep the screen on", func() { a.setKeepAwake(!a.keepScreen, a.keepSleep) })
+	screen.SetAttribute("VALUE", onOff(a.keepScreen))
+	sleep := menuItem("Do not suspend automatically", func() { a.setKeepAwake(a.keepScreen, !a.keepSleep) })
+	sleep.SetAttribute("VALUE", onOff(a.keepSleep))
+	items = append(items, screen, sleep, iup.MenuSeparator())
+	if a.canSleep[struja.Suspend] {
+		items = append(items, menuItem("Suspend", func() { a.sleep(struja.Suspend) }))
+	}
+	if a.canSleep[struja.Hibernate] {
+		items = append(items, menuItem("Hibernate", func() { a.sleep(struja.Hibernate) }))
+	}
 	items = append(items, menuItem("Quit", a.quit))
 	m := iup.Menu(items...)
 	m.SetHandle("struja-traymenu")
@@ -175,6 +194,12 @@ func menuItem(title string, fn func()) iup.Ihandle {
 		fn()
 		return iup.DEFAULT
 	}))
+}
+
+func (a *app) sleep(action struja.Action) {
+	if err := a.client.Do(action, true); err != nil {
+		iup.MessageError(a.dlg, err.Error())
+	}
 }
 
 func (a *app) setProfile(name string) {

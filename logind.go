@@ -12,6 +12,8 @@ const (
 	managerIface  = "org.freedesktop.login1.Manager"
 	sessionIface  = "org.freedesktop.login1.Session"
 	sessionAlias  = dbus.ObjectPath("/org/freedesktop/login1/session/auto")
+	userSelf      = dbus.ObjectPath("/org/freedesktop/login1/user/self")
+	userIface     = "org.freedesktop.login1.User"
 	backlightType = "backlight"
 	ledsType      = "leds"
 )
@@ -60,6 +62,19 @@ func (c *Client) SetLED(name string, brightness int) error {
 	return c.setBrightness(ledsType, name, brightness)
 }
 
+// session returns the user's graphical session, or the caller's own session when there is none.
+func (c *Client) session() dbus.ObjectPath {
+	v, err := c.object(logindName, userSelf).GetProperty(userIface + ".Display")
+	if err == nil {
+		if display, ok := v.Value().([]any); ok && len(display) == 2 {
+			if p, ok := display[1].(dbus.ObjectPath); ok && p != "/" && p.IsValid() {
+				return p
+			}
+		}
+	}
+	return sessionAlias
+}
+
 func (c *Client) setBrightness(subsystem, name string, brightness int) error {
-	return serviceError(c.object(logindName, sessionAlias).Call(sessionIface+".SetBrightness", 0, subsystem, name, uint32(max(brightness, 0))).Err)
+	return serviceError(c.object(logindName, c.session()).Call(sessionIface+".SetBrightness", 0, subsystem, name, uint32(max(brightness, 0))).Err)
 }

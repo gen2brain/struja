@@ -275,7 +275,15 @@ func startFakes(t *testing.T, server *dbus.Conn) *fakes {
 	f.manager = &fakeManager{}
 	must(server.Export(f.manager, logindPath, managerIface))
 	f.session = &fakeSession{}
-	must(server.Export(f.session, sessionAlias, sessionIface))
+	graphical := dbus.ObjectPath("/org/freedesktop/login1/session/_37")
+	must(server.Export(f.session, graphical, sessionIface))
+	_, err = prop.Export(server, userSelf, prop.Map{userIface: {
+		"Display": {Value: struct {
+			ID   string
+			Path dbus.ObjectPath
+		}{"7", graphical}},
+	}})
+	must(err)
 	return f
 }
 

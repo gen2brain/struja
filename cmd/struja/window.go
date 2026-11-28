@@ -34,8 +34,12 @@ var spans = []struct {
 
 func mainDialog() iup.Ihandle {
 	a.battery = newBatteryView()
-	tabs := iup.Tabs(a.battery.box)
-	tabs.SetAttribute("TABTITLE0", "Battery")
+	a.displayTab = newDisplayView()
+	a.performance = newPerformanceView()
+	tabs := iup.Tabs(a.battery.box, a.displayTab.box, a.performance.box)
+	for i, title := range []string{"Battery", "Display", "Performance"} {
+		tabs.SetAttribute("TABTITLE"+strconv.Itoa(i), title)
+	}
 
 	dlg := iup.Dialog(iup.Vbox(tabs).SetAttributes("NMARGIN=8x8")).SetAttributes(map[string]string{
 		"TITLE": "Struja",
