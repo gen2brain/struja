@@ -37,8 +37,9 @@ func mainDialog() iup.Ihandle {
 	a.battery = newBatteryView()
 	a.displayTab = newDisplayView()
 	a.performance = newPerformanceView()
-	tabs := iup.Tabs(a.battery.box, a.displayTab.box, a.performance.box)
-	for i, title := range []string{"Battery", "Display", "Performance"} {
+	a.rulesTab = newRulesView()
+	tabs := iup.Tabs(a.battery.box, a.displayTab.box, a.performance.box, a.rulesTab.box)
+	for i, title := range []string{"Battery", "Display", "Performance", "Rules"} {
 		tabs.SetAttribute("TABTITLE"+strconv.Itoa(i), title)
 	}
 

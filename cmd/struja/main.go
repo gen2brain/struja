@@ -35,10 +35,15 @@ type app struct {
 	inhibit               *os.File
 	keepScreen, keepSleep bool
 
+	rules   ruleConfig
+	engine  struja.Engine
+	resumed bool
+
 	dlg, tray, timer, poll iup.Ihandle
 	battery                *batteryView
 	displayTab             *displayView
 	performance            *performanceView
+	rulesTab               *rulesView
 }
 
 var a = &app{sys: struja.Host}
@@ -76,6 +81,7 @@ func main() {
 	defer c.Close()
 	a.client = c
 
+	a.rules = loadRules()
 	loadAppIcon()
 	a.dlg = mainDialog()
 	a.tray = newTray()
@@ -105,6 +111,7 @@ func main() {
 
 	a.refresh()
 	iup.ShowXY(a.dlg, iup.CENTER, iup.CENTER)
+	a.rulesTab.update()
 	a.timer.SetAttribute("RUN", "YES")
 	a.poll.SetAttribute("RUN", "YES")
 	a.watch()
@@ -166,7 +173,10 @@ func (a *app) watch() {
 		return
 	}
 	go func() {
-		for range events {
+		for e := range events {
+			if e.Kind == struja.EventSleep && !e.Sleeping {
+				runOnMain(func() { a.resumed = true })
+			}
 			runOnMain(func() {
 				if a.pending {
 					return
@@ -205,6 +215,7 @@ func (a *app) refresh() {
 	a.displayTab.update()
 	a.performance.update()
 	a.updateTray()
+	a.runRules()
 }
 
 func (a *app) quit() {

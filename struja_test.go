@@ -460,3 +460,75 @@ func TestChargeThresholdsRead(t *testing.T) {
 		t.Error("AC has thresholds")
 	}
 }
+
+func TestEngine(t *testing.T) {
+	rules := []Rule{
+		{Name: "low", Enabled: true, Trigger: BatteryBelow, Value: 10},
+		{Name: "full", Enabled: true, Trigger: BatteryAbove, Value: 80},
+		{Name: "plugged", Enabled: true, Trigger: ACConnected},
+		{Name: "unplugged", Enabled: true, Trigger: ACDisconnected},
+		{Name: "long", Enabled: true, Trigger: OnBatteryFor, Value: 30},
+		{Name: "hot", Enabled: true, Trigger: TemperatureAbove, Value: 90},
+		{Name: "closed", Enabled: true, Trigger: LidClosed},
+		{Name: "opened", Enabled: true, Trigger: LidOpened},
+		{Name: "woke", Enabled: true, Trigger: Resumed},
+		{Name: "off", Enabled: false, Trigger: BatteryBelow, Value: 50},
+	}
+	var e Engine
+	t0 := time.Unix(0, 0)
+	steps := []struct {
+		state PowerState
+		want  []string
+	}{
+		{PowerState{Time: t0, Percent: 60, Charging: true}, nil},
+		{PowerState{Time: t0.Add(time.Minute), Percent: 60, OnBattery: true}, []string{"unplugged"}},
+		{PowerState{Time: t0.Add(10 * time.Minute), Percent: 11, OnBattery: true}, nil},
+		{PowerState{Time: t0.Add(20 * time.Minute), Percent: 10, OnBattery: true}, []string{"low"}},
+		{PowerState{Time: t0.Add(25 * time.Minute), Percent: 9, OnBattery: true}, nil},
+		{PowerState{Time: t0.Add(30 * time.Minute), Percent: 8, OnBattery: true}, nil},
+		{PowerState{Time: t0.Add(31 * time.Minute), Percent: 8, OnBattery: true}, []string{"long"}},
+		{PowerState{Time: t0.Add(32 * time.Minute), Percent: 10.5, OnBattery: true}, nil},
+		{PowerState{Time: t0.Add(33 * time.Minute), Percent: 10, OnBattery: true}, nil},
+		{PowerState{Time: t0.Add(34 * time.Minute), Percent: 12, OnBattery: true}, nil},
+		{PowerState{Time: t0.Add(35 * time.Minute), Percent: 10, OnBattery: true}, []string{"low"}},
+		{PowerState{Time: t0.Add(36 * time.Minute), Percent: 10, Charging: true}, []string{"plugged"}},
+		{PowerState{Time: t0.Add(80 * time.Minute), Percent: 80, Charging: true}, []string{"full"}},
+		{PowerState{Time: t0.Add(81 * time.Minute), Percent: 81, Charging: true}, nil},
+		{PowerState{Time: t0.Add(82 * time.Minute), Percent: 81, OnBattery: true}, []string{"unplugged"}},
+		{PowerState{Time: t0.Add(83 * time.Minute), Percent: 81, Charging: true}, []string{"full", "plugged"}},
+		{PowerState{Time: t0.Add(84 * time.Minute), Percent: 81, Charging: true, Temperature: 95}, []string{"hot"}},
+		{PowerState{Time: t0.Add(85 * time.Minute), Percent: 81, Charging: true, Temperature: 88}, nil},
+		{PowerState{Time: t0.Add(86 * time.Minute), Percent: 81, Charging: true, Temperature: 91}, nil},
+		{PowerState{Time: t0.Add(87 * time.Minute), Percent: 81, Charging: true, Temperature: 80}, nil},
+		{PowerState{Time: t0.Add(88 * time.Minute), Percent: 81, Charging: true, Temperature: 90}, []string{"hot"}},
+		{PowerState{Time: t0.Add(89 * time.Minute), Percent: 81, Charging: true, LidClosed: true}, []string{"closed"}},
+		{PowerState{Time: t0.Add(90 * time.Minute), Percent: 81, Charging: true, Resumed: true}, []string{"opened", "woke"}},
+		{PowerState{Time: t0.Add(91 * time.Minute), Percent: 81, Charging: true}, nil},
+	}
+	for i, st := range steps {
+		var got []string
+		for _, r := range e.Evaluate(rules, st.state) {
+			got = append(got, rules[r].Name)
+		}
+		if !slices.Equal(got, st.want) {
+			t.Errorf("step %d: fired %v, want %v", i, got, st.want)
+		}
+	}
+	e.Reset()
+	if got := e.Evaluate(rules, PowerState{Time: t0, Percent: 5, OnBattery: true}); len(got) != 1 || rules[got[0]].Name != "low" {
+		t.Errorf("after reset: %v", got)
+	}
+}
+
+func TestUPowerPolicy(t *testing.T) {
+	p, err := testSys.UPowerPolicy()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !p.UsePercentage || p.Low != 20 || p.Critical != 5 || p.Action != 3 || p.CriticalAction != "PowerOff" {
+		t.Errorf("policy = %+v", p)
+	}
+	if _, err := (Sys{Root: t.TempDir()}).UPowerPolicy(); err == nil {
+		t.Error("missing configuration read without error")
+	}
+}
