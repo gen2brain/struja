@@ -2,8 +2,8 @@ github.com/ebitengine/purego v0.11.3 h1:OB+JLpdm7ioymhyA+6s5kbb/uOuYycAgL8NNTFc5
 github.com/ebitengine/purego v0.11.3/go.mod h1:DCHPP08djqhNSoTfImcnHYQRZmd0qhakvrozqaEYhGQ=
 github.com/gen2brain/folio v0.3.1 h1:R6JEt3+h3F3jX/rUCL4UM+v9mx7/cwIgKkf6n3jOiU8=
 github.com/gen2brain/folio v0.3.1/go.mod h1:m8y2W5N5arjEiZ3O7UI27XaJnhELoPsjn1vWKYF3gms=
-github.com/gen2brain/iup-go/iup v0.41.1-0.20261128112502-e9f69fbb44ee h1:Htlgn3JbiWjiK/9D0lEkofhY2YkHolfdioHtC0SJ144=
-github.com/gen2brain/iup-go/iup v0.41.1-0.20261128112502-e9f69fbb44ee/go.mod h1:gzczpN2sDrz64txWVGRIBFoat/fXhKLugB6SSfgyk0w=
+github.com/gen2brain/iup-go/iup v0.41.1 h1:3rf4X6FXwk69qpPoZCHkHp/fgcthYUQE/rF/mUk7K8o=
+github.com/gen2brain/iup-go/iup v0.41.1/go.mod h1:gzczpN2sDrz64txWVGRIBFoat/fXhKLugB6SSfgyk0w=
 github.com/gen2brain/struja v0.1.0 h1:Yh3KdKBk2med4i4jiGcUspFN2UfCrFA5LKs+mze68YQ=
 github.com/gen2brain/struja v0.1.0/go.mod h1:mhgCGPTOQzljl8sjAi4oJIxnI/CvGtf3Zrm+jQoydrQ=
 github.com/godbus/dbus/v5 v5.2.4 h1:F2gUCy++NMIxGmo9J+z5le/+ZC8W1OgeR51P4i9ZB/U=
